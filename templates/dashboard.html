@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Binary Raiders | Security Monitor</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="Binary Raiders dashboard">
+        <span class="brand-mark">BR</span>
+        <span class="brand-copy"><strong>Binary Raiders</strong><small>DOOMSNIGHT 2026</small></span>
+      </a>
+      <p class="nav-label">OPERATIONS</p>
+      <nav class="navigation" aria-label="Main navigation">
+        <button class="nav-item active" data-view="overview"><span class="nav-icon">&#9635;</span>Dashboard</button>
+        <button class="nav-item" data-view="monitoring"><span class="nav-icon">&#9678;</span>Live Monitoring</button>
+        <button class="nav-item" data-view="zones"><span class="nav-icon">&#9711;</span>Zone Management</button>
+        <button class="nav-item" data-view="events"><span class="nav-icon">&#9776;</span>Event History</button>
+        <button class="nav-item" data-view="reports"><span class="nav-icon">&#8645;</span>Reports</button>
+      </nav>
+      <p class="nav-label secondary-label">SYSTEM</p>
+      <nav class="navigation" aria-label="System navigation">
+        <button class="nav-item" data-view="settings"><span class="nav-icon">&#9881;</span>Settings</button>
+      </nav>
+      <div class="sidebar-foot"><span class="local-mark"></span><span>LOCAL SESSION<br><small>127.0.0.1 ONLY</small></span></div>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div><p class="eyebrow">SECURITY OPERATIONS / LOCAL CONSOLE</p><h1 id="page-title">Dashboard</h1></div>
+        <div class="topbar-status">
+          <div class="status-pair"><span class="status-light" id="state-dot"></span><span><small>SYSTEM</small><strong id="system-state">CONNECTING</strong></span></div>
+          <div class="status-pair"><span class="status-light muted-light" id="camera-dot"></span><span><small>CAMERA</small><strong id="camera-state">OFFLINE</strong></span></div>
+          <div class="status-pair model-pair"><span class="status-light muted-light" id="model-dot"></span><span><small>MODEL</small><strong id="model-state">NOT LOADED</strong></span></div>
+          <time id="clock"></time>
+        </div>
+      </header>
+
+      <section class="view" id="view-overview">
+        <div class="view-heading"><div><p class="eyebrow">DOOMSNIGHT 2026 / LIVE OPERATIONS</p><h2>Monitoring overview</h2></div><div class="action-row"><button id="overview-start" class="button primary" type="button">Start Camera</button><button id="overview-stop" class="button" type="button" disabled>Stop Camera</button></div></div>
+        <div class="stats" aria-label="Statistics from the event log">
+          <article class="stat stat-total"><span>Total logged events</span><strong id="event-total">--</strong><small>Records in current CSV log</small></article>
+          <article class="stat"><span>Restricted entries</span><strong id="restricted-total">--</strong><small>Confirmed crossings</small></article>
+          <article class="stat"><span>Loitering reviews</span><strong id="loiter-total">--</strong><small>Logged review events</small></article>
+          <article class="stat"><span>Blocked-hours entries</span><strong id="blocked-total">--</strong><small>Logged review events</small></article>
+          <article class="stat stat-fps"><span>Display FPS</span><strong><b id="fps-total">--</b><i>FPS</i></strong><small>Current preview rate</small></article>
+          <article class="stat"><span>Inference FPS</span><strong><b id="inference-fps-total">--</b><i>FPS</i></strong><small>YOLO processing rate</small></article>
+        </div>
+        <div class="overview-grid">
+          <section class="section-block live-block">
+            <div class="section-heading"><div><p class="eyebrow">CAMERA 01</p><h3>Live monitoring</h3></div><button class="text-button" data-open-view="monitoring">Expand view <span aria-hidden="true">&#8599;</span></button></div>
+            <div class="video-frame"><img id="video-feed" alt="Live camera feed with detection boxes, tracking IDs, and zones"><canvas id="browser-overview-feed" class="browser-preview" aria-label="Smooth browser webcam preview with detection overlays" hidden></canvas><div id="video-placeholder">Start monitoring to connect the camera</div></div>
+            <div class="camera-meta"><span id="error-message" role="status">Waiting for monitoring to start.</span><span><b id="people-count">--</b> people in view</span></div>
+          </section>
+          <section class="section-block recent-block">
+            <div class="section-heading"><div><p class="eyebrow">FROM ALERTS.CSV</p><h3>Recent events</h3></div><button class="text-button" data-open-view="events">Event history <span aria-hidden="true">&#8594;</span></button></div>
+            <div class="recent-list" id="recent-events"><p class="empty-state">Loading event records...</p></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="view-monitoring" hidden>
+        <div class="view-heading"><div><p class="eyebrow">CAMERA 01 / YOLO11 + BYTETRACK</p><h2>Live monitoring</h2></div><div class="action-row"><button class="button primary" data-start type="button">Start Camera</button><button class="button" data-stop type="button" disabled>Stop Camera</button></div></div>
+        <div class="monitor-layout">
+          <section class="section-block monitor-video-block"><div class="video-frame large-frame"><img id="monitor-feed" alt="Annotated live camera feed"><canvas id="browser-monitor-feed" class="browser-preview" aria-label="Smooth browser webcam preview with detection overlays" hidden></canvas><div class="monitor-placeholder">Camera feed is offline</div></div><p class="monitor-feedback" id="monitor-feedback">Start the camera to begin inference.</p><p class="performance-note" id="performance-note">Browser preview targets 30 FPS; YOLO inference is capped at 5 FPS. CPU-only cloud inference may lag; upload a short clip if the live feed falls behind.</p><form id="video-upload-form" class="video-upload-form"><label>Video fallback<input id="video-upload" type="file" accept="video/mp4,video/quicktime,video/x-msvideo,video/x-matroska"></label><button class="button" type="submit">Upload and analyze</button></form><p id="upload-message" class="form-message" role="status"></p></section>
+          <aside class="telemetry">
+            <div><p class="eyebrow">ENGINE TELEMETRY</p><h3>Session status</h3></div>
+            <dl><div><dt>Camera</dt><dd id="telemetry-camera">Offline</dd></div><div><dt>Model</dt><dd id="telemetry-model">Not loaded</dd></div><div><dt>People visible</dt><dd id="telemetry-people">--</dd></div><div><dt>Frame dimensions</dt><dd id="frame-size">--</dd></div><div><dt>Display FPS</dt><dd id="telemetry-fps">--</dd></div><div><dt>Inference FPS</dt><dd id="telemetry-inference-fps">--</dd></div></dl>
+            <div class="zone-legend"><span><i class="legend-dot restricted-dot"></i>Restricted zones</span><span><i class="legend-dot monitoring-dot"></i>Monitoring zones</span></div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view" id="view-zones" hidden>
+        <div class="view-heading"><div><p class="eyebrow">CAMERA COORDINATES / NORMALIZED 0-1</p><h2>Zone management</h2></div><div class="action-row"><button id="reload-zones" class="button" type="button">Reload saved zones</button><button id="save-zones" class="button primary" type="button">Save changes</button></div></div>
+        <div class="zones-layout">
+          <section class="section-block zone-editor">
+            <div class="section-heading"><div><p class="eyebrow">FRAME OVERLAY</p><h3>Draw or edit polygons</h3></div><button id="zone-frame-refresh" class="text-button" type="button">Refresh camera frame &#8635;</button></div>
+            <div class="zone-stage" id="zone-stage"><img id="zone-image" alt="Camera frame for zone editing"><canvas id="zone-canvas" aria-label="Zone drawing canvas"></canvas><div class="zone-hint" id="zone-hint">Start monitoring to load a camera frame.</div></div>
+            <div class="zone-tools">
+              <label>Zone type<select id="zone-kind"><option value="restricted">Restricted</option><option value="monitoring">Monitoring</option></select></label>
+              <label class="zone-name-field">Zone name<input id="zone-name" type="text" maxlength="48" placeholder="Name this zone"></label>
+              <div class="zone-actions"><button id="new-zone" class="button" type="button">New polygon</button><button id="finish-zone" class="button" type="button">Finish polygon</button><button id="clear-points" class="button subtle-button" type="button">Clear points</button></div>
+            </div>
+            <p id="zone-message" class="form-message" role="status">Click the frame to place polygon points.</p>
+          </section>
+          <aside class="section-block zone-list-panel"><div class="section-heading"><div><p class="eyebrow">SAVED CONFIGURATION</p><h3>Zone polygons</h3></div></div><div id="zone-list" class="zone-list"><p class="empty-state">Loading zones...</p></div><p class="zone-note">Restricted areas are shown in red. Monitoring areas are shown in green.</p></aside>
+        </div>
+      </section>
+
+      <section class="view" id="view-events" hidden>
+        <div class="view-heading"><div><p class="eyebrow">REAL EVENT RECORDS / CSV</p><h2>Event history</h2></div><div class="action-row"><button id="clear-events" class="button" type="button">Clear All</button><a class="button report-shortcut" href="/api/reports/export">Export Excel</a></div></div>
+        <section class="section-block event-browser">
+          <form id="event-filters" class="filter-bar">
+            <label class="search-field">Search<input id="event-search" type="search" placeholder="ID, zone, event text..."></label>
+            <label>Event type<select id="event-type"><option value="">All types</option><option value="ENTERED_RESTRICTED_ZONE">Restricted entry</option><option value="EXITED_RESTRICTED_ZONE">Restricted exit</option><option value="LOITERING_REVIEW">Loitering review</option><option value="BLOCKED_HOURS_ENTRY">Blocked-hours entry</option></select></label>
+            <label>From<input id="event-start" type="date"></label>
+            <label>To<input id="event-end" type="date"></label>
+            <button class="button" type="submit">Apply filters</button>
+          </form>
+          <div class="table-wrap"><table><thead><tr><th>Timestamp</th><th>Tracking ID</th><th>Event type</th><th>Zone</th><th>Status</th><th>Actions</th></tr></thead><tbody id="event-rows"><tr><td colspan="6" class="empty-cell">Loading event records...</td></tr></tbody></table></div>
+          <div class="table-footer"><span id="event-count">0 records</span><span id="event-message" role="status"></span><div class="pager"><button id="previous-page" class="button small-button" type="button" aria-label="Previous page">&#8592;</button><span id="page-label">Page 1</span><button id="next-page" class="button small-button" type="button" aria-label="Next page">&#8594;</button></div></div>
+        </section>
+      </section>
+
+      <section class="view" id="view-reports" hidden>
+        <div class="view-heading"><div><p class="eyebrow">OPENPYXL / SOURCE: ALERTS.CSV</p><h2>Reports</h2></div></div>
+        <section class="report-layout">
+          <div class="report-copy"><p class="eyebrow">EVENT EXPORT</p><h3>Build an Excel report</h3><p>Export real event records from the current alert log. Date and event filters apply to the exported workbook.</p></div>
+          <form id="report-filters" class="report-form">
+            <label>From date<input id="report-start" type="date"></label>
+            <label>To date<input id="report-end" type="date"></label>
+            <label>Event type<select id="report-type"><option value="">All event types</option><option value="ENTERED_RESTRICTED_ZONE">Restricted entry</option><option value="EXITED_RESTRICTED_ZONE">Restricted exit</option><option value="LOITERING_REVIEW">Loitering review</option><option value="BLOCKED_HOURS_ENTRY">Blocked-hours entry</option></select></label>
+            <button class="button primary" type="submit">Download .xlsx</button>
+            <p id="report-message" class="form-message" role="status"></p>
+          </form>
+        </section>
+      </section>
+
+      <section class="view" id="view-settings" hidden>
+        <div class="view-heading"><div><p class="eyebrow">LOCAL CONFIGURATION</p><h2>Settings</h2></div></div>
+        <section class="section-block settings-list"><div><span>Camera input</span><strong>Configured camera index</strong></div><div><span>Detection model</span><strong>YOLO11 person detector</strong></div><div><span>Object tracking</span><strong>ByteTrack / persistent IDs</strong></div><div><span>Event storage</span><strong>CSV alert log</strong></div><div><span>Dashboard binding</span><strong>127.0.0.1 only</strong></div><p>Runtime thresholds and camera configuration remain managed in <code>config.py</code>.</p></section>
+        <section class="section-block blocked-hours-settings">
+          <div class="section-heading"><div><p class="eyebrow">SCHEDULED MONITORING</p><h3>Blocked Hours</h3></div></div>
+          <form id="blocked-hours-form" class="blocked-hours-form">
+            <label class="blocked-toggle"><input id="blocked-hours-enabled" type="checkbox"><span>Enable blocked-hours monitoring</span></label>
+            <label>Start time<input id="blocked-hours-start" type="time" required></label>
+            <label>End time<input id="blocked-hours-end" type="time" required></label>
+            <button class="button primary" type="submit">Save schedule</button>
+          </form>
+          <p id="blocked-hours-active" class="blocked-hours-active">Loading active configuration...</p>
+          <p id="blocked-hours-message" class="form-message" role="status"></p>
+        </section>
+      </section>
+    </main>
+  </div>
+  <video id="browser-camera" muted playsinline hidden></video>
+  <canvas id="browser-capture" hidden></canvas>
+  <script src="{{ url_for('static', filename='dashboard.js') }}" defer></script>
+</body>
+</html>

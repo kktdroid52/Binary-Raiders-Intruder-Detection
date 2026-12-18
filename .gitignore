@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+models/*.pt
+bytetrack_custom.yaml
+*.zip
+*.mp4
+*.avi
+*.jpg
+*.png
+*.db
+logs/
+reports/
+*_legacy_backup.csv
+
+.venv312/
+.venv/
+.venv-1/
