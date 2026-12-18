@@ -1,81 +1,202 @@
-# Binary Raiders: AI-Based Intruder Detector
+# 🛡️ Binary Raiders — AI-Based Intruder Detection System
 
-DOOMSNIGHT 2026, Tier 1, Problem 04.
+An AI-powered monitoring system designed to detect people, track their movement, and identify suspicious activity around restricted areas using computer vision.
 
-Traditional surveillance relies on people watching footage. This app watches a
-webcam, tracks people and reports when they enter or leave a restricted area.
+Developed for **DOOMSNIGHT 2026 — ML Sprint** by Team Binary Raiders.
 
-## Working now
-- Person detection (pretrained YOLO11n)
-- Tracking IDs (ByteTrack)
-- Restricted and monitoring zones, entry and exit events
-- Loitering review alert (default 30 s in a monitoring zone, once per stay)
-- Blocked-hours review alert (default 22:00-06:00, local time)
-- CSV alert log in `logs/alerts.csv` (latest 1000 rows, no images)
+---
 
-## Planned
-Activity classifier, snapshots and SQLite, dashboard, evaluation.
+## 🚀 Project Overview
 
-## Setup (Windows PowerShell, 64-bit Python 3.12)
+The AI-Based Intruder Detection System uses real-time object detection and tracking to monitor designated areas.
 
-    py -3.12 -m venv .venv
-    .\.venv\Scripts\Activate.ps1
-    python -m pip install torch==2.6.0 torchvision==0.21.0
-    python -m pip install -r requirements.txt
+It detects people, assigns tracking IDs, monitors restricted zones, and generates alerts when predefined security conditions are triggered.
 
-For an NVIDIA GPU, add this to the torch line:
-`--index-url https://download.pytorch.org/whl/cu124`
+The system also provides a web-based dashboard where users can monitor activity, manage zones, review events, and generate reports.
 
-## Run
+## ✨ Key Features
 
-    python main.py --conf 0.65
-    python main.py --conf 0.65 --draw-zones
-    python main.py --conf 0.65 --loiter-seconds 5 --blocked-hours 00:00-23:59
+- **AI Person Detection:** Detects people using the YOLO11n model.
+- **Object Tracking:** Tracks detected people using ByteTrack with persistent tracking IDs.
+- **Restricted Zone Monitoring:** Detects entry into and exit from designated restricted areas.
+- **Loitering Detection:** Identifies people remaining in configured monitoring zones beyond a specified time threshold.
+- **Scheduled Monitoring:** Supports configurable blocked hours, including overnight schedules.
+- **Real-Time Dashboard:** Web interface for monitoring detection activity and system events.
+- **Browser Camera Support:** Allows users to provide camera access through their browser with explicit permission.
+- **Event Logging:** Stores detection and monitoring events in CSV format.
+- **Excel Reports:** Generates downloadable Excel reports using OpenPyXL.
+- **Zone Management:** Supports creating and managing monitoring zones.
 
-Settings (loiter time, grace period, blocked hours, log size) are in `config.py`.
+## 🧠 How It Works
 
-Press q or Esc to quit.
+1. The camera provides video frames to the application.
+2. YOLO11n detects people in the video.
+3. ByteTrack assigns and maintains tracking IDs.
+4. The monitoring engine checks detected positions against configured zones and schedules.
+5. The system identifies relevant events such as restricted-zone entry or prolonged presence.
+6. Events are recorded and displayed on the dashboard.
+7. Users can review event history and export reports.
 
-## Local dashboard
+**Note:** Alerts are intended to support human review and do not independently establish malicious intent.
 
-Install the requirements as above, then launch the web dashboard:
+## 🛠️ Technology Stack
 
-    python main.py --dashboard
+| Category | Technologies |
+|---|---|
+| Programming Language | Python |
+| Object Detection | Ultralytics YOLO11n |
+| Computer Vision | OpenCV |
+| Object Tracking | ByteTrack |
+| Backend | Flask |
+| Frontend | HTML, CSS, JavaScript |
+| Event Storage | CSV |
+| Report Generation | OpenPyXL |
+| Deployment | Render |
 
-Open `http://127.0.0.1:5000`. Choose **Start Camera** to grant browser camera
-permission. The browser preview targets 30 FPS while resized JPEG inference
-frames (up to 640x480) are sent at no more than 5 FPS; one camera session runs
-at a time. Stop Camera releases the browser tracks and ends that session.
-Browser camera access on a deployed site requires HTTPS. If live CPU inference
-falls behind, upload an MP4, AVI, MOV, or MKV clip; it uses the same detector,
-tracker, zone and event pipeline. Webcam frames are processed in memory and are
-not saved as footage.
+## 🏗️ Project Structure
 
-Local runs bind to loopback. The default `python main.py` command continues to
-launch the original OpenCV interface. When Railway sets `PORT`, Flask binds to
-`0.0.0.0` behind Railway's HTTPS proxy. Set the Railway start command to
-`python main.py --dashboard`.
+```text
+Binary-Raiders-Intruder-Detection/
+│
+├── main.py
+├── wsgi.py
+├── config.py
+├── requirements.txt
+├── zones.json
+│
+├── models/
+│   └── yolo11n.pt
+│
+├── src/
+│   ├── camera.py
+│   ├── detector.py
+│   ├── drawing.py
+│   ├── tracking.py
+│   ├── zones.py
+│   ├── zone_editor.py
+│   ├── monitor.py
+│   ├── engine.py
+│   ├── dashboard.py
+│   ├── alert_log.py
+│   ├── report.py
+│   ├── loiter.py
+│   ├── schedule.py
+│   └── clock.py
+│
+├── templates/
+│   └── dashboard.html
+│
+├── static/
+│   ├── dashboard.css
+│   └── dashboard.js
+│
+├── tests/
+├── tools/
+├── .gitignore
+└── README.md
+```
 
-For persistent Railway data, mount a volume at `/app/data` and set
-`BINARY_RAIDERS_DATA_DIR=/app/data`. The initial `zones.json` is copied into the
-volume on first use; event logs and blocked-hours settings are written there.
-Railway's documented plan limits list CPU and memory but do not guarantee a GPU;
-the Free plan's published ceiling (1 vCPU, 0.5 GB RAM) is not sufficient for a
-reliable PyTorch/YOLO deployment. Larger plans allow higher CPU/RAM limits, but
-real-time throughput must be checked on the selected service. Use a sufficiently
-provisioned CPU service for live inference, or upload a clip if the live feed
-cannot maintain its target rate. Install CPU-only PyTorch in the deployment
-image unless you have separately provisioned a supported GPU runtime.
+## ⚙️ Installation and Setup
 
-## Test
+### Prerequisites
 
-    python -m unittest discover -v
+- Python 3.12 recommended
+- Git
+- A webcam for local camera testing
+- Internet connection for installing dependencies and obtaining the model
 
-## Limitations
-- Alerts are review indicators, not proof of wrongdoing. A person decides what they mean.
-- A new tracking ID restarts the loitering timer.
-- Blocked hours use this computer's clock and timezone.
-- Feet must be visible for zone checks.
-- Tracking IDs can change after occlusion and are not identity recognition.
-- Someone first seen inside a zone is shown as inside but raises no entry event.
-- A prototype, not a real security system.
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/kktdroid52/Binary-Raiders-Intruder-Detection.git
+```
+
+```bash
+cd Binary-Raiders-Intruder-Detection
+```
+
+### 2. Create a Virtual Environment
+
+**Windows PowerShell:**
+
+```powershell
+py -3.12 -m venv .venv
+```
+
+Activate it:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+### 3. Install PyTorch
+
+Install a compatible PyTorch build for your system using the official installation instructions:
+
+https://pytorch.org/get-started/locally/
+
+### 4. Install Project Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 5. Run the Application
+
+Start the web dashboard:
+
+```bash
+python main.py --dashboard
+```
+
+Open the local dashboard at the address displayed in the terminal.
+
+## 🌐 Live Demo
+
+**Deployed Application:** Add your Render deployment URL here.
+
+The dashboard supports browser-based camera access. Users must explicitly grant camera permission in their browser before starting camera monitoring.
+
+## 🔒 Privacy and Responsible Use
+
+- Camera access requires user permission.
+- Monitoring should be used only in authorized environments.
+- Detection alerts are intended for human review.
+- The system should not be treated as an autonomous decision-making authority.
+
+## 🧪 Testing
+
+The project includes automated tests covering core components such as:
+
+- Event logging
+- Dashboard functionality
+- Monitoring engine
+- Loitering logic
+- Report generation
+- Scheduling
+- Video handling
+- Zone management
+
+Run the test suite:
+
+```bash
+python -m pytest tests/ -v
+```
+
+## 👥 Team Binary Raiders
+
+**Team Name:** Binary Raiders
+
+**Event:** DOOMSNIGHT 2026 — ML Sprint
+
+**Problem Statement:** Tier 1 — AI-Based Intruder Detector
+
+## 🎯 Project Goal
+
+Our goal is to demonstrate how computer vision and object tracking can support smarter monitoring of restricted areas through automated detection, event logging, and a user-friendly dashboard.
+
+---
+
+**Built with Python, Computer Vision, and Teamwork.**
+
+⭐ If you find this project interesting, consider giving the repository a star!
